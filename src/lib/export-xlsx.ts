@@ -5,7 +5,7 @@
  * 數字與百分比格式、可點連結）、策略建議（觀察／推測／建議／驗證分欄）。
  */
 import ExcelJS from "exceljs";
-import type { AnalysisResult, Insight, Stat } from "./report";
+import { COMPOSITION_PARTS, PATTERN_TEXT, type AnalysisResult, type Insight, type Stat } from "./report";
 
 export type XlsxJob = {
   id: string;
@@ -159,6 +159,21 @@ function overviewSheet(wb: ExcelJS.Workbook, job: XlsxJob, result: XlsxResult | 
   note.getCell(1).font = { name: FONT, size: 9, color: { argb: MUTED } };
   note.getCell(1).alignment = { wrapText: true, vertical: "top" };
   note.height = 28;
+
+  const comp = result.summary.composition;
+  if (comp) {
+    section(ws, `互動組成：${comp.pattern_label}`);
+    styleHeader(ws.addRow(["項目", "總數", "占全部互動"]));
+    COMPOSITION_PARTS.forEach((p, i) => {
+      const r = ws.addRow([p.label, comp.totals[p.key], comp.share[p.key]]);
+      r.getCell(2).numFmt = NUM;
+      r.getCell(3).numFmt = "0.0%";
+      styleBody(r, i % 2 === 1);
+    });
+    const t = ws.addRow([PATTERN_TEXT[comp.pattern]]);
+    ws.mergeCells(t.number, 1, t.number, 6);
+    t.getCell(1).font = { name: FONT, size: 9, color: { argb: MUTED } };
+  }
 
   section(ws, `Top ${result.top_posts.items.length} 貼文（${result.top_posts.sort_by === "engagement_rate" ? "依粉絲基準互動率" : "依總互動"}）`);
   const topHeader = ws.addRow(["內容", "發文時間", "按讚", "留言", "總互動", RATE_LABEL]);

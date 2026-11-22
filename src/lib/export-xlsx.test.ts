@@ -21,6 +21,12 @@ const result = {
       likes: stat(10), replies: stat(2), reposts: stat(1), quotes: stat(0), engagement: stat(13),
       engagement_rate_pct: stat(1.3), engagement_excl_outliers: stat(13),
     },
+    composition: {
+      post_count: 2, totals: { likes: 20, replies: 4, reposts: 2, quotes: 0 },
+      share: { likes: 0.769, replies: 0.154, reposts: 0.077, quotes: 0 },
+      pattern: "balanced", pattern_label: "均衡型",
+      posts_by_pattern: { reaction: 1, discussion: 0, spread: 0, balanced: 1 },
+    },
     limitations: ["曝光數無法取得"],
   },
   top_posts: { sort_by: "engagement_rate", items: [] },
@@ -63,6 +69,13 @@ describe("buildWorkbook", () => {
     const ins = wb.getWorksheet("策略建議")!;
     expect(ins.getRow(2).getCell(2).value).toBe("優先執行");
     expect(ins.getRow(2).getCell(4).value).toBe("提問貼文平均留言 5");
+  });
+
+  it("總覽列出互動組成的總數與占比", async () => {
+    const wb = await load(await buildWorkbook(job, [], result));
+    const rows = wb.getWorksheet("總覽")!.getSheetValues().map((r) => (Array.isArray(r) ? r.slice(1, 4) : []));
+    expect(rows).toContainEqual(["互動組成：均衡型"]);
+    expect(rows).toContainEqual(["回覆", 4, 0.154]);
   });
 
   it("分析未完成時只輸出總覽與貼文", async () => {
