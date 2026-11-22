@@ -389,3 +389,31 @@ def test_validator_rejects_post_counts_beyond_posting_frequency(payload):
     assert len(validate([fine], payload)) == 1
     assert validate([too_many], payload) == []
     assert "posting_capacity" in SYSTEM_PROMPT and "週六" in SYSTEM_PROMPT
+
+
+def test_payload_includes_composition_and_validator_checks_its_words():
+    posts = cleaned()
+    groups = analyze_groups(posts)
+    summary, top = compute_summary(posts, META), top_posts(posts)
+    payload = build_payload(summary, groups, top)
+    comp = payload["composition"]
+    assert set(comp) == {"post_count", "share", "pattern_label", "posts_by_pattern"}
+    likes = comp["share"]["likes"]
+    item = {"title": "按讚為主", "observation": f"讚占全部互動 {likes:.0%}。", "hypothesis": "h", "action": "a",
+            "validation": "v", "priority": "P2", "timeline": "2 週",
+            "evidence": [{"path": "composition.share.likes", "value": likes}]}
+    assert len(validate([item], payload)) == 1
+    item["observation"] = f"回覆占全部互動 {likes:.0%}。"  # 數字對、指標錯
+    assert validate([item], payload) == []
+
+
+def test_rule_composition_by_pattern():
+    from worker.insights import rule_composition
+    def s(pattern, likes, replies, reposts, quotes, n=30):
+        return {"composition": {"post_count": n, "pattern": pattern, "pattern_label": "x",
+                                "share": {"likes": likes, "replies": replies, "reposts": reposts, "quotes": quotes}}}
+    assert rule_composition(s("reaction", 0.92, 0.05, 0.02, 0.01), {}, {})["title"] == "互動以按讚為主，留言偏少"
+    assert rule_composition(s("discussion", 0.6, 0.3, 0.05, 0.05), {}, {})["title"].startswith("留言比例高")
+    assert rule_composition(s("spread", 0.7, 0.1, 0.15, 0.05), {}, {})["title"].startswith("轉發比例高")
+    assert rule_composition(s("balanced", 0.5, 0.3, 0.1, 0.1), {}, {}) is None
+    assert rule_composition(s("reaction", 0.92, 0.05, 0.02, 0.01, n=5), {}, {}) is None

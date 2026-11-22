@@ -180,8 +180,49 @@ def rule_top_post(summary: dict, groups: dict, top: dict) -> Insight | None:
     }
 
 
+def rule_composition(summary: dict, groups: dict, top: dict) -> Insight | None:
+    c = summary.get("composition")
+    if not c or c["post_count"] < 10 or c["pattern"] == "balanced":
+        return None
+    sh = c["share"]
+    likes, replies, spread = sh["likes"], sh["replies"], sh["reposts"] + sh["quotes"]
+    base = (f"全部互動中，讚占 {likes:.0%}、回覆占 {replies:.0%}、轉發與引用占 {spread:.0%}，"
+            f"屬於{c['pattern_label']}。")
+    if c["pattern"] == "reaction":
+        if replies >= 0.1:
+            return None
+        return {
+            "title": "互動以按讚為主，留言偏少",
+            "observation": base,
+            "hypothesis": "讀者認同內容但沒有明確的回應切入點；也可能是內容以資訊為主，本來就不需要討論。",
+            "action": "在貼文結尾加入二選一或請讀者分享自身經驗的具體問題，並在發文後 1 小時內回覆前幾則留言。",
+            "validation": "比較調整前後的回覆占總互動比例，觀察 2 週是否上升。",
+            "priority": "P2", "timeline": "2 週",
+            "evidence": [likes, replies, spread], "effect": 1.1,
+        }
+    if c["pattern"] == "discussion":
+        return {
+            "title": "留言比例高，受眾願意討論",
+            "observation": base,
+            "hypothesis": "受眾對話題有自己的看法；回應留言可能延長討論並增加曝光。",
+            "action": "挑出留言最多的話題延伸成下一篇貼文，並在留言區持續回覆。",
+            "validation": "延伸貼文的平均回覆數是否高於帳號平均，觀察 2 週。",
+            "priority": "P2", "timeline": "2 週",
+            "evidence": [likes, replies, spread], "effect": 1.1,
+        }
+    return {
+        "title": "轉發比例高，內容具擴散力",
+        "observation": base,
+        "hypothesis": "內容實用或有共鳴，讀者願意轉給別人；可能吸引非粉絲看到。",
+        "action": "多做清單、懶人包等方便轉發的整理型貼文。",
+        "validation": "整理型貼文的轉發數是否高於其他貼文，觀察 2 週。",
+        "priority": "P2", "timeline": "2 週",
+        "evidence": [likes, replies, spread], "effect": 1.1,
+    }
+
+
 RULES: list[Rule] = [rule_best_time, rule_questions, rule_types, rule_length, rule_group_terms,
-                     rule_top_post, rule_frequency]
+                     rule_composition, rule_top_post, rule_frequency]
 
 
 def rule_based_insights(summary: dict, groups: dict, top: dict, max_items: int = 5) -> list[Insight]:
