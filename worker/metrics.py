@@ -194,9 +194,53 @@ def keyword_analysis(posts: list[dict], top: int = 20) -> dict:
     }
 
 
+COMPOSITION_KEYS = ("likes", "replies", "reposts", "quotes")
+PATTERN_LABEL = {"reaction": "偏按讚型", "discussion": "偏討論型", "spread": "偏擴散型", "balanced": "均衡型"}
+
+
+def interaction_pattern(share: dict) -> str:
+    """依互動占比判斷型態：回覆占 ≥ 20% 偏討論、轉發＋引用占 ≥ 15% 偏擴散（兩者都達到算均衡），
+    其餘讚占 ≥ 80% 偏按讚。Threads 的讚通常占大宗，門檻因此不是平均分配。"""
+    discuss = share["replies"] >= 0.2
+    spread = share["reposts"] + share["quotes"] >= 0.15
+    if discuss and spread:
+        return "balanced"
+    if discuss:
+        return "discussion"
+    if spread:
+        return "spread"
+    return "reaction" if share["likes"] >= 0.8 else "balanced"
+
+
+def composition(posts: list[dict]) -> dict | None:
+    """互動組成：全部貼文的讚／回覆／轉發／引用各占總互動的比例（0–1），以及各型態的貼文篇數。
+    只計四項數字都有的貼文；沒有任何互動時回傳 None。"""
+    full = [p for p in posts if all(p.get(k) is not None for k in COMPOSITION_KEYS)]
+    totals = {k: sum(p[k] for p in full) for k in COMPOSITION_KEYS}
+    total = sum(totals.values())
+    if not total:
+        return None
+    share = {k: round(v / total, 3) for k, v in totals.items()}
+    per_post: Counter[str] = Counter()
+    for p in full:
+        n = sum(p[k] for k in COMPOSITION_KEYS)
+        if n:
+            per_post[interaction_pattern({k: p[k] / n for k in COMPOSITION_KEYS})] += 1
+    pattern = interaction_pattern(share)
+    return {
+        "post_count": len(full),
+        "totals": totals,
+        "share": share,
+        "pattern": pattern,
+        "pattern_label": PATTERN_LABEL[pattern],
+        "posts_by_pattern": {k: per_post.get(k, 0) for k in PATTERN_LABEL},
+    }
+
+
 def compute_summary(posts: list[dict], meta: dict) -> dict:
     return {
         "overview": overview(posts, meta),
+        "composition": composition(posts),
         "time": time_distribution(posts),
         "length": length_analysis(posts),
         "types": type_analysis(posts),

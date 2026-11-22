@@ -15,7 +15,7 @@ from worker.cleaning import clean_posts
 from worker.config import load_settings
 from worker.insights import rule_based_insights
 from worker.llm import SYSTEM_PROMPT, GroqGenerator, LLMError, _parse_nums, build_payload, payload_numbers, validate
-from worker.metrics import compute_summary, spearman, time_distribution, top_posts
+from worker.metrics import composition, compute_summary, interaction_pattern, spearman, time_distribution, top_posts
 from worker.nlp import analyze_groups
 from worker.pipeline import JobContext
 
@@ -70,6 +70,34 @@ def test_summary_has_required_sections():
     assert len(s["length"]["bins"]) == 4
     assert {t["type"] for t in s["types"]} == {"純文字", "含連結", "含 hashtag", "含 mention"}
     assert s["keywords"]["keywords"] and s["keywords"]["hashtags"][0]["tag"] in {"產品", "上線"}
+
+
+def _p(likes, replies, reposts, quotes):
+    return {"likes": likes, "replies": replies, "reposts": reposts, "quotes": quotes}
+
+
+def test_composition_shares_and_pattern():
+    c = composition([_p(80, 10, 5, 5), _p(10, 30, 0, 0), _p(None, 1, 1, 1)])
+    assert c["post_count"] == 2  # 缺數字的貼文不計
+    assert c["totals"] == {"likes": 90, "replies": 40, "reposts": 5, "quotes": 5}
+    assert c["share"] == {"likes": 0.643, "replies": 0.286, "reposts": 0.036, "quotes": 0.036}
+    assert c["pattern"] == "discussion" and c["pattern_label"] == "偏討論型"
+    assert c["posts_by_pattern"] == {"reaction": 1, "discussion": 1, "spread": 0, "balanced": 0}
+
+
+@pytest.mark.parametrize("share,expected", [
+    ({"likes": 0.9, "replies": 0.05, "reposts": 0.03, "quotes": 0.02}, "reaction"),
+    ({"likes": 0.7, "replies": 0.1, "reposts": 0.15, "quotes": 0.05}, "spread"),
+    ({"likes": 0.5, "replies": 0.25, "reposts": 0.2, "quotes": 0.05}, "balanced"),
+    ({"likes": 0.75, "replies": 0.15, "reposts": 0.05, "quotes": 0.05}, "balanced"),
+])
+def test_interaction_pattern_thresholds(share, expected):
+    assert interaction_pattern(share) == expected
+
+
+def test_composition_none_without_interactions():
+    assert composition([_p(0, 0, 0, 0)]) is None
+    assert compute_summary(cleaned(), META)["composition"]["post_count"] == 30
 
 
 # ------------------------------------------------------------------ groups / NLP
