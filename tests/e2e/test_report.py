@@ -46,6 +46,9 @@ def test_completed_report_has_required_sections(page: Page, http, user):
     expect(page.get_by_test_id("report")).to_be_visible()
     expect(page.get_by_test_id("overview").locator("dt")).to_have_count(8)
     expect(page.get_by_test_id("top-posts").locator("tbody tr")).to_have_count(5)
+    composition = page.get_by_test_id("composition")
+    expect(composition.get_by_test_id("composition-pattern")).to_contain_text("型")
+    expect(composition.locator("dt")).to_have_text(["讚", "回覆", "轉發", "引用"])
     charts = page.locator("[data-testid^=chart-]")
     assert charts.count() >= 2
     expect(page.get_by_test_id("groups")).to_be_visible()

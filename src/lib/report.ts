@@ -22,8 +22,38 @@ export type Overview = {
 
 export type Cell = { count: number; avg_engagement: number | null };
 
+export type InteractionPattern = "reaction" | "discussion" | "spread" | "balanced";
+export type CompositionKey = "likes" | "replies" | "reposts" | "quotes";
+
+export type Composition = {
+  post_count: number;
+  totals: Record<CompositionKey, number>;
+  /** 各項占全部互動的比例（0–1） */
+  share: Record<CompositionKey, number>;
+  pattern: InteractionPattern;
+  pattern_label: string;
+  posts_by_pattern: Record<InteractionPattern, number>;
+};
+
+export const COMPOSITION_PARTS: { key: CompositionKey; label: string }[] = [
+  { key: "likes", label: "讚" },
+  { key: "replies", label: "回覆" },
+  { key: "reposts", label: "轉發" },
+  { key: "quotes", label: "引用" },
+];
+
+/** 互動型態的白話說明（門檻與 worker/metrics.py interaction_pattern 一致） */
+export const PATTERN_TEXT: Record<InteractionPattern, string> = {
+  reaction: "讚占 80% 以上，讀者多半按讚就離開，較少留言或轉發。",
+  discussion: "回覆占 20% 以上，讀者願意留言討論。",
+  spread: "轉發加引用占 15% 以上，讀者願意把內容分享出去。",
+  balanced: "讚、回覆、轉發的比例沒有特別集中在哪一項。",
+};
+
 export type Summary = {
   overview: Overview;
+  /** 舊分析沒有這個欄位 */
+  composition?: Composition | null;
   time: {
     timezone: string;
     weekday: ({ weekday: number; label: string } & Cell)[];

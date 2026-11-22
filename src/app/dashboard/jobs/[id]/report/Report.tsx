@@ -13,6 +13,7 @@ import {
   type TopPost,
 } from "@/lib/report";
 import { KeywordChart, LengthChart, TimeEngagementChart, TimeHeatmap, TypeChart } from "./Charts";
+import { CompositionView } from "./Composition";
 import { CopyButton, ExpandableText, ReportNav } from "./ReportClient";
 
 /** 分析報告（PRD F7）：總覽、Top posts、圖表、三群組、策略建議、資料限制。 */
@@ -28,13 +29,19 @@ export function Report({
   previous?: Overview | null;
 }) {
   const { summary } = result;
-  const sections = ["overview", "top-posts", "time", "types", ...(result.groups ? ["groups"] : []), "strategy"];
+  const sections = ["overview", ...(summary.composition ? ["composition"] : []), "top-posts", "time", "types", ...(result.groups ? ["groups"] : []), "strategy"];
   return (
     <div className="flex flex-col gap-10" data-testid="report">
       <ReportNav available={sections} />
       <Section id="overview" title="總覽">
         <OverviewCards ov={summary.overview} prev={previous ?? null} />
       </Section>
+
+      {summary.composition && (
+        <Section id="composition" title="互動組成" note="讚、回覆、轉發、引用各占全部互動的比例">
+          <CompositionView c={summary.composition} />
+        </Section>
+      )}
 
       <Section
         id="top-posts"

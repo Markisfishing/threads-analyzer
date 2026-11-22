@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 export const REPORT_SECTIONS = [
   { id: "overview", label: "總覽" },
+  { id: "composition", label: "互動組成" },
   { id: "top-posts", label: "Top 貼文" },
   { id: "time", label: "時段" },
   { id: "types", label: "類型" },
