@@ -48,6 +48,7 @@ py -3.12 -m venv .venv
 複製 [.env.example](.env.example)：
 
 - `.env.local`（Next.js）：`NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`，選填 `GITHUB_DISPATCH_TOKEN`／`GITHUB_REPO`／`GITHUB_WORKFLOW_FILE`（建立任務後觸發 GitHub Actions；不填則需本機執行 Worker）。
+- 單次分析模式另需設定 `ANALYZER_API_URL`（自架 Python API 網址）與選填的 `ANALYZER_API_TOKEN`；這條路徑不需要 Supabase。
 - `.env`（Worker）：`SUPABASE_URL`、`SUPABASE_SERVICE_ROLE_KEY`，選填 `GROQ_API_KEY`（不填則使用規則模板產生建議）、`THREADS_STORAGE_STATE`。
 
 `SUPABASE_SERVICE_ROLE_KEY` 不可放進 `.env.local` 或任何 `NEXT_PUBLIC_` 變數。
@@ -91,6 +92,30 @@ docker compose down                 # 停止
 ```
 
 範例資料為虛構帳號，示範重複貼文、缺失欄位與異常值的處理；結果見 [reports/sample/report.md](reports/sample/report.md)。
+
+### 單次分析 Web 模式（不需 Supabase）
+
+網站的 `/analyze` 會把查詢轉給自架的 Python API。API 只在單次請求的記憶體中處理資料，不保存任務、貼文或報告；原本需要登入與 Supabase 的 `/dashboard` 功能不受此模式取代。
+
+先在 Python API 主機設定 `.env`，再啟動服務：
+
+```powershell
+docker compose up -d analyzer-api
+docker compose logs -f analyzer-api
+```
+
+確認 API：
+
+```powershell
+Invoke-RestMethod http://localhost:8000/health
+```
+
+Vercel 的環境變數設定：
+
+- `ANALYZER_API_URL=https://你的-python-api.example.com`
+- `ANALYZER_API_TOKEN=與 Python API 相同的隨機長字串`
+
+Vercel 只負責頁面與 `/api/analyze` 代理；Python API 主機需要能安裝並執行 Playwright Chromium。API 同一時間只接受一個分析，避免單機瀏覽器資源被多個查詢耗盡。
 
 ### 產生 Threads 登入狀態（選填）
 未登入模式通常只能取得 17–28 篇。需要 30 篇以上時，用自己的帳號產生登入狀態：

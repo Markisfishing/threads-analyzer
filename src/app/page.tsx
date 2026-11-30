@@ -69,7 +69,10 @@ export default function Home() {
             輸入 Threads 帳號，取得近期貼文的互動分析：最佳發文時段、表現最好的內容類型，以及可直接執行的策略建議。
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <Link href="/signup" className="btn-primary px-6">
+            <Link href="/analyze" className="btn-primary px-6">
+              不登入直接分析
+            </Link>
+            <Link href="/signup" className="btn-secondary px-6">
               免費開始分析
             </Link>
             <Link href="/login" className="btn-secondary px-6">

@@ -1,7 +1,23 @@
-# 一鍵啟動本機 Worker：docker compose up
-#   需要 .env（SUPABASE_URL、SUPABASE_SERVICE_ROLE_KEY，選填 GROQ_API_KEY、THREADS_STORAGE_STATE）
+# 一鍵啟動本機分析 API：docker compose up analyzer-api
+#   需要 .env（選填 GROQ_API_KEY、THREADS_STORAGE_STATE、ANALYZER_API_TOKEN）
 # 離線報告（不需 Supabase）：docker compose run --rm report
 services:
+  analyzer-api:
+    build: .
+    image: threads-analyzer-worker
+    command: ["api"]
+    env_file: .env
+    environment:
+      ANALYZER_API_HOST: "0.0.0.0"
+      ANALYZER_API_PORT: "8000"
+      HEADLESS: "true"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./spike:/app/spike:ro
+    shm_size: 1gb
+    restart: unless-stopped
+
   worker:
     build: .
     image: threads-analyzer-worker

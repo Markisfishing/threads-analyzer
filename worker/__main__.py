@@ -4,6 +4,7 @@
   python -m worker poll [--once]         輪詢 queued 任務（本機開發／備援）
   python -m worker mark-crashed --job-id <uuid>  執行失敗時標記任務（GitHub Actions if: failure()）
   python -m worker check-config          檢查環境變數
+  python -m worker api                   啟動無資料庫分析 API
   python -m worker report --input data/sample_posts.json --out reports/sample  離線產出報告（不需 Supabase）
 """
 from __future__ import annotations
@@ -131,6 +132,13 @@ def cmd_poll(args: argparse.Namespace) -> int:
         return 0
 
 
+def cmd_api(args: argparse.Namespace) -> int:
+    from worker.api import serve
+
+    serve(args.host, args.port)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m worker", description="Threads Analyzer Worker")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -155,6 +163,11 @@ def build_parser() -> argparse.ArgumentParser:
     rp.add_argument("--out", required=True, help="輸出資料夾")
     rp.add_argument("--llm", action="store_true", help="使用 Groq 產生建議（需 GROQ_API_KEY）")
     rp.set_defaults(func=cmd_report)
+
+    api = sub.add_parser("api", help="啟動不使用資料庫的單次分析 API")
+    api.add_argument("--host", default=None, help="監聽位址，預設讀取 ANALYZER_API_HOST")
+    api.add_argument("--port", type=int, default=None, help="監聽埠，預設讀取 ANALYZER_API_PORT")
+    api.set_defaults(func=cmd_api)
 
     sub.add_parser("check-config", help="檢查環境變數").set_defaults(func=cmd_check_config)
     return p
