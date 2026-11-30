@@ -115,7 +115,7 @@ Vercel 的環境變數設定：
 - `ANALYZER_API_URL=https://你的-python-api.example.com`
 - `ANALYZER_API_TOKEN=與 Python API 相同的隨機長字串`
 
-Vercel 只負責頁面與 `/api/analyze` 代理；Python API 主機需要能安裝並執行 Playwright Chromium。API 同一時間只接受一個分析，避免單機瀏覽器資源被多個查詢耗盡。
+Vercel 只負責頁面與 `/api/analyze` 代理；Python API 主機需要能安裝並執行 Playwright Chromium。Render 等平台會自動提供 `PORT`，API 會優先使用該埠；本機 Docker 才使用 `ANALYZER_API_PORT=8000`。API 同一時間只接受一個分析，避免單機瀏覽器資源被多個查詢耗盡。
 
 ### 產生 Threads 登入狀態（選填）
 未登入模式通常只能取得 17–28 篇。需要 30 篇以上時，用自己的帳號產生登入狀態：

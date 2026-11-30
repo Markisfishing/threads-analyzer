@@ -116,7 +116,8 @@ class Handler(BaseHTTPRequestHandler):
 def serve(host: str | None = None, port: int | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     bind_host = host or os.environ.get("ANALYZER_API_HOST", "0.0.0.0")
-    bind_port = port or int(os.environ.get("ANALYZER_API_PORT", "8000"))
+    # Render 等平台會以 PORT 指定對外監聽埠；本機／Docker 才使用 ANALYZER_API_PORT。
+    bind_port = port or int(os.environ.get("PORT") or os.environ.get("ANALYZER_API_PORT", "8000"))
     server = ThreadingHTTPServer((bind_host, bind_port), Handler)
     log.info("分析 API 啟動：http://%s:%d", bind_host, bind_port)
     try:
